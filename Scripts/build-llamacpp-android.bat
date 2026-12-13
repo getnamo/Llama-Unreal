@@ -93,6 +93,7 @@ for %%A in (%ABIS%) do (
         -DVulkan_LIBRARY=%SYSROOT_LIB%/!TRIPLE!/26/libvulkan.so ^
         -DVulkan_GLSLC_EXECUTABLE=%VKSDK%/Bin/glslc.exe ^
         -DSPIRV-Headers_DIR=%VKSDK%/Lib/cmake ^
+        -DGGML_VULKAN_SPIRV_INCLUDE_DIR=%VKSDK%/Include ^
         "-DCMAKE_PROJECT_llama.cpp_INCLUDE=%LLU_CMAKE%"
     if errorlevel 1 (
         echo [build-llamacpp-android] CMake configure failed for %%A.

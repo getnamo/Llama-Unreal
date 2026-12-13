@@ -91,6 +91,7 @@ cmake -S . -B build-linux-vulkan -G Ninja ^
     -DVulkan_INCLUDE_DIR=%VULKAN_SDK%/Include ^
     -DVulkan_LIBRARY=%LLAMA_UE_LINUX_TC%/x86_64-unknown-linux-gnu/usr/lib64/libvulkan.so ^
     -DSPIRV-Headers_DIR=%VULKAN_SDK%/Lib/cmake ^
+    -DGGML_VULKAN_SPIRV_INCLUDE_DIR=%VULKAN_SDK%/Include ^
     "-DCMAKE_PROJECT_llama.cpp_INCLUDE=%LLU_CMAKE%"
 if errorlevel 1 (
     echo [build-llamacpp-linux] CMake configure failed.

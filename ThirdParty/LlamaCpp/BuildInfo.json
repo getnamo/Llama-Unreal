@@ -1,0 +1,23 @@
+{
+  "repository": "https://github.com/ggml-org/llama.cpp",
+  "revision": "5e2a182d83913362371493031fe8f3a0c3aa1d82",
+  "describe": "b13250-4-g5e2a182d8",
+  "version": "1.1.1-dev",
+  "buildDate": "2026-12-13",
+  "pluginVersion": "1.9.0",
+  "unrealEngine": "5.8.3",
+  "backend": "Vulkan",
+  "nativeCpu": false,
+  "toolchains": {
+    "Win64": "MSVC 14.44.35207 (19.44.35229), Ninja Multi-Config",
+    "Linux": "v26_clang-20.1.8-rockylinux8, libc++",
+    "Android": "NDK 27.2.12479018, API 26, c++_static"
+  },
+  "platforms": [
+    "Win64",
+    "Linux-x86_64",
+    "Android-arm64-v8a",
+    "Android-x86_64"
+  ],
+  "vulkanSdk": "1.4.304.1"
+}

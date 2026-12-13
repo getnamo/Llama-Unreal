@@ -498,13 +498,15 @@ to workaround CURL and generate .pdbs for debugging
 6. Build plugin
 
 ### Current Version
-Current Plugin [Llama.cpp](https://github.com/ggml-org/llama.cpp) was built from git hash/tag: [v1.0.0](https://github.com/ggml-org/llama.cpp/releases/tag/v1.0.0) (b12359)
+Current Plugin [Llama.cpp](https://github.com/ggml-org/llama.cpp) was built from git hash/tag: [5e2a182d8](https://github.com/ggml-org/llama.cpp/commit/5e2a182d83913362371493031fe8f3a0c3aa1d82) (1.1.1-dev, b13250-4-g5e2a182d8, 2026-12-13)
 
 NB: use `-DGGML_NATIVE=OFF` to ensure wider portability.
 
 
 ### Windows build
 With the following build commands for windows.
+
+Use MSVC 14.44 or newer for this llama.cpp revision. MSVC 14.38 hits an internal compiler error in the upstream chat parser. With older CMake versions that cannot select the newer Visual Studio toolset, run from its x64 developer command prompt and use the Ninja Multi-Config generator (`-G "Ninja Multi-Config"`).
 
 #### CPU Only
 
@@ -527,7 +529,7 @@ cmake .. -DGGML_VULKAN=ON -DGGML_NATIVE=OFF
 cmake --build . --config Release -j --verbose
 ```
 
-Since llama.cpp v1.0.0 the Vulkan backend also needs SPIRV-Headers. The Vulkan SDK ships its CMake config in `Lib/cmake`, which CMake doesn't search on its own; if configure fails with `Could not find a package configuration file provided by "SPIRV-Headers"`, add `-DSPIRV-Headers_DIR=%VULKAN_SDK%/Lib/cmake`.
+Since llama.cpp v1.0.0 the Vulkan backend also needs SPIRV-Headers. The Vulkan SDK ships its CMake config in `Lib/cmake`, which CMake doesn't search on its own; if configure fails with `Could not find a package configuration file provided by "SPIRV-Headers"`, add `-DSPIRV-Headers_DIR=%VULKAN_SDK%/Lib/cmake`. If that package resolves its include path incorrectly (for example, to `C:/VulkanSDK/include`), also pass `-DGGML_VULKAN_SPIRV_INCLUDE_DIR=%VULKAN_SDK%/Include`.
 
 #### CUDA
 
