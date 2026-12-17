@@ -1,11 +1,11 @@
 {
   "repository": "https://github.com/ggml-org/llama.cpp",
-  "revision": "5e2a182d83913362371493031fe8f3a0c3aa1d82",
-  "describe": "b13250-4-g5e2a182d8",
-  "version": "1.1.1-dev",
-  "buildDate": "2026-12-13",
-  "pluginVersion": "1.9.0",
-  "unrealEngine": "5.8.3",
+  "revision": "7b923e60af99239b876f33c192b736623ab573cf",
+  "describe": "v1.2.0 (b13368)",
+  "version": "1.2.0",
+  "buildDate": "2026-12-17",
+  "pluginVersion": "1.10.0",
+  "unrealEngine": "5.9.0",
   "backend": "Vulkan",
   "nativeCpu": false,
   "toolchains": {

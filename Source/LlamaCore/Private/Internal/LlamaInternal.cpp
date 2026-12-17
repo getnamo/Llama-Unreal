@@ -1,12 +1,14 @@
 // Copyright 2025-current Getnamo.
 
 #include "Internal/LlamaInternal.h"
+#include "LlamaCore.h"
 #include "mtmd/mtmd.h"
 #include "mtmd/mtmd-helper.h"
 #include "llama-unreal-common.h"
 #include "LlamaDataTypes.h"
 #include "LlamaUtility.h"
 #include "HardwareInfo.h"
+#include "Misc/Paths.h"
 
 #include <algorithm>
 #include <atomic>
@@ -38,6 +40,17 @@
 // ---------------------------------------------------------------------------
 namespace
 {
+    // llama.cpp is replacing llama_batch with llama_batch_ext. The old calls still work but are marked
+    // deprecated, so they go through here: that keeps builds free of those warnings without hiding
+    // Unreal's own deprecations in this file.
+    PRAGMA_DISABLE_DEPRECATION_WARNINGS
+    static llama_batch BatchGetOne(llama_token* Tokens, int32_t NTokens) { return llama_batch_get_one(Tokens, NTokens); }
+    static llama_batch BatchInit(int32_t NTokens, int32_t Embd, int32_t NSeqMax) { return llama_batch_init(NTokens, Embd, NSeqMax); }
+    static void BatchFree(const llama_batch& Batch) { llama_batch_free(Batch); }
+    static int32_t BatchDecode(llama_context* InContext, const llama_batch& Batch) { return llama_decode(InContext, Batch); }
+    static int32_t BatchEncode(llama_context* InContext, const llama_batch& Batch) { return llama_encode(InContext, Batch); }
+    PRAGMA_ENABLE_DEPRECATION_WARNINGS
+
     // Replacement for `common_tokenize(ctx, text, add_special, parse_special)`.
     // Output vector is owned by the caller's module.
     static std::vector<llama_token> SafeTokenize(
@@ -178,7 +191,7 @@ namespace
 
 int32 FLlamaInternal::GuardedDecode(llama_context* InContext, const llama_batch& Batch)
 {
-    return GuardBackendCall(TEXT("llama_decode"), !bCPUOnly, [&]() { return llama_decode(InContext, Batch); });
+    return GuardBackendCall(TEXT("llama_decode"), !bCPUOnly, [&]() { return BatchDecode(InContext, Batch); });
 }
 
 bool FLlamaInternal::WarmUpGPU()
@@ -203,7 +216,7 @@ bool FLlamaInternal::WarmUpGPU()
     {
         Positions[i] = i;
     }
-    llama_batch Batch = llama_batch_get_one(Tokens.data(), NPrompt);
+    llama_batch Batch = BatchGetOne(Tokens.data(), NPrompt);
     Batch.pos = Positions.data();
 
     const int64 T0 = ggml_time_us();
@@ -211,7 +224,7 @@ bool FLlamaInternal::WarmUpGPU()
     if (bOk)
     {
         llama_pos Next = NPrompt;
-        llama_batch Single = llama_batch_get_one(&Token, 1);
+        llama_batch Single = BatchGetOne(&Token, 1);
         Single.pos = &Next;
         bOk = GuardedDecode(Context, Single) == 0;
     }
@@ -234,6 +247,12 @@ bool FLlamaInternal::LoadModelFromParams(const FLLMModelParams& InModelParams)
     UE_LOG(LogTemp, Log, TEXT("Device Found: %s %s"), *GPU, *RHI);
 
     LastLoadedParams = InModelParams;
+
+    if (!FLlamaCoreModule::AreLibrariesLoaded())
+    {
+        EmitErrorMessage(TEXT("llama.cpp's libraries couldn't be loaded, see the log from startup."), 14, __func__);
+        return false;
+    }
 
     // only print errors
     llama_log_set([](enum ggml_log_level level, const char* text, void* /* user_data */)
@@ -809,7 +828,7 @@ int32 FLlamaInternal::DecodePromptChunk(const llama_token* Tokens, int32 NTokens
         return DecodeTracked(Tokens, NTokens, llama_memory_seq_pos_max(llama_get_memory(Context), 0) + 1);
     }
 
-    llama_batch Batch = llama_batch_get_one(const_cast<llama_token*>(Tokens), NTokens);
+    llama_batch Batch = BatchGetOne(const_cast<llama_token*>(Tokens), NTokens);
     const int32 Result = GuardedDecode(Context, Batch);
     if (Result == 0)
     {
@@ -843,7 +862,7 @@ int32 FLlamaInternal::DecodeTracked(const llama_token* Tokens, int32 NTokens, ll
         {
             Positions[i] = StartPos + i;
         }
-        llama_batch Batch = llama_batch_get_one(const_cast<llama_token*>(Tokens), NTokens);
+        llama_batch Batch = BatchGetOne(const_cast<llama_token*>(Tokens), NTokens);
         Batch.pos = Positions.data();
         Result = GuardedDecode(Context, Batch);
     }
@@ -1436,7 +1455,7 @@ void FLlamaInternal::GetPromptEmbeddings(const std::string& Text, std::vector<fl
     //int32 NBatch = llama_n_ctx(Context);    //todo: get this from our params
     int32 NBatch = Input.size();    //todo: get this from our params
 
-    llama_batch Batch = llama_batch_init(NBatch, 0, 1);
+    llama_batch Batch = BatchInit(NBatch, 0, 1);
     //llama_batch Batch = llama_batch_get_one(Input.data(), Input.size());
 
     //add single batch
@@ -1490,7 +1509,7 @@ void FLlamaInternal::GetPromptEmbeddings(const std::string& Text, std::vector<fl
         Embeddings = std::move(Raw);
     }
 
-    llama_batch_free(Batch);
+    BatchFree(Batch);
 
     UE_LOG(LlamaLog, Verbose, TEXT("FLlamaInternal::GetPromptEmbeddings: %d floats (pooling=%d, tokens=%d)"),
            static_cast<int32>(Embeddings.size()),
@@ -1676,7 +1695,7 @@ std::string FLlamaInternal::Generate(const std::string& Prompt, bool bAppendToMe
 
         // Use explicit n_past position (mirrors mtmd-cli reference implementation).
         // This is critical for M-RoPE models where seq_pos_max != true next text position.
-        llama_batch SingleBatch = llama_batch_get_one(&NewTokenId, 1);
+        llama_batch SingleBatch = BatchGetOne(&NewTokenId, 1);
         SingleBatch.pos = &NPast;  // override auto-position with tracked n_past
 
         const bool bTracked = Speculative && bSpeculativeInSync;
@@ -1841,7 +1860,7 @@ void FLlamaInternal::BatchDecodeEmbedding(llama_context* InContext, llama_batch&
     if (llama_model_has_encoder(model) && !llama_model_has_decoder(model))
     {
         // encoder-only model
-        if (GuardBackendCall(TEXT("llama_encode"), !bCPUOnly, [&]() { return llama_encode(InContext, Batch); }) < 0)
+        if (GuardBackendCall(TEXT("llama_encode"), !bCPUOnly, [&]() { return BatchEncode(InContext, Batch); }) < 0)
         {
             UE_LOG(LlamaLog, Error, TEXT("%hs : failed to encode"), __func__);
             return;
@@ -2244,6 +2263,9 @@ FLlamaInternal::FLlamaInternal()
 FLlamaInternal::~FLlamaInternal()
 {
     OnTokenGenerated = nullptr;
-    UnloadModel();
-    llama_backend_free();
+    if (FLlamaCoreModule::AreLibrariesLoaded())
+    {
+        UnloadModel();
+        llama_backend_free();
+    }
 }

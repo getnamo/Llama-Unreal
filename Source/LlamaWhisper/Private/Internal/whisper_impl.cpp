@@ -59,6 +59,7 @@
 #	pragma warning(disable: 4457)  // declaration hides function parameter
 #	pragma warning(disable: 4458)  // declaration hides class member
 #	pragma warning(disable: 4459)  // declaration hides global declaration
+#	pragma warning(disable: 4505)  // unreferenced static function
 #endif
 
 // Include the whisper.cpp implementation source.

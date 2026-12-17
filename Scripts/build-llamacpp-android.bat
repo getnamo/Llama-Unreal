@@ -10,7 +10,8 @@ REM Prerequisites:
 REM   1. Android NDK r27c (27.2.12479018, what UE 5.8 requires), NDKROOT set (UE's SetupAndroid.bat does it).
 REM   2. Vulkan SDK (VULKAN_SDK set): glslc for the shaders, and vulkan.hpp (the NDK only ships the C headers).
 REM   3. Visual Studio 2022 (MSVC builds the vulkan-shaders-gen host tool) and Ninja on PATH.
-REM   4. llama.cpp checkout at v1.0.0 or compatible.
+REM   4. llama.cpp checkout at v1.2.0 or compatible. Since v1.2.0 ggml-vulkan compiles its shaders at runtime with
+REM      Shaderc, which its build downloads and builds (Python 3 on PATH); it is staged as libshaderc_combined.a.
 REM
 REM Usage:
 REM   build-llamacpp-android.bat <path\to\llama.cpp> [abis]
@@ -102,7 +103,7 @@ for %%A in (%ABIS%) do (
     )
 
     cmake --build !BUILD_DIR! --config Release -j ^
-        --target llama ggml ggml-base ggml-cpu ggml-vulkan llama-common llama-common-base mtmd vendor-hash cpp-httplib llama-unreal-common
+        --target llama ggml ggml-base ggml-cpu ggml-vulkan llama-common llama-common-base mtmd vendor-hash vendor-wuffs cpp-httplib llama-unreal-common
     if errorlevel 1 (
         echo [build-llamacpp-android] Build failed for %%A.
         popd
@@ -114,7 +115,7 @@ for %%A in (%ABIS%) do (
     if exist "!STAGE_DIR!" del /q "!STAGE_DIR!\*.a" 2>nul
     if not exist "!STAGE_DIR!" mkdir "!STAGE_DIR!"
     set COPIED=0
-    for %%L in (libllama libggml libggml-base libggml-cpu libggml-vulkan libllama-common libllama-common-base libmtmd libvendor-hash libcpp-httplib libllama-unreal-common) do (
+    for %%L in (libllama libggml libggml-base libggml-cpu libggml-vulkan libllama-common libllama-common-base libmtmd libvendor-hash libvendor-wuffs libcpp-httplib libshaderc_combined libllama-unreal-common) do (
         set "FOUND="
         for /f "delims=" %%F in ('dir /s /b "!BUILD_DIR!\%%L.a" 2^>nul') do if not defined FOUND set "FOUND=%%F"
         if defined FOUND (
@@ -125,8 +126,8 @@ for %%A in (%ABIS%) do (
             echo   MISSING: %%L.a
         )
     )
-    echo [build-llamacpp-android] %%A: staged !COPIED! of 11 libraries in !STAGE_DIR!
-    if !COPIED! lss 11 (
+    echo [build-llamacpp-android] %%A: staged !COPIED! of 13 libraries in !STAGE_DIR!
+    if !COPIED! lss 13 (
         popd
         exit /b 1
     )

@@ -1,6 +1,7 @@
 // Copyright 2025-current Getnamo.
 
 #include "Internal/WhisperInternal.h"
+#include "LlamaCore.h"
 
 // whisper.h is included via PublicIncludePaths (ThirdParty/WhisperCpp/include/)
 #include "whisper.h"
@@ -17,6 +18,15 @@ FWhisperInternal::~FWhisperInternal()
 bool FWhisperInternal::LoadModel(const std::string& ModelPath, bool bUseGPU, int32 Threads)
 {
 	UnloadModel();
+
+	if (!FLlamaCoreModule::AreLibrariesLoaded())
+	{
+		if (OnError)
+		{
+			OnError("FWhisperInternal: llama.cpp's libraries couldn't be loaded, see the log from startup.");
+		}
+		return false;
+	}
 
 	CachedThreads = Threads;
 

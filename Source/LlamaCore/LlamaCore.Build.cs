@@ -130,6 +130,7 @@ public class LlamaCore : ModuleRules
 				"Json",                // FJsonObject, request/response serialization for remote
 				"JsonUtilities",       // FJsonObjectConverter helpers
 				"ImageWrapper",        // PNG encode for remote multimodal image parts
+				"Projects",            // IPluginManager, to find the plugin's DLLs
 			}
 			);
 
@@ -308,6 +309,10 @@ public class LlamaCore : ModuleRules
 				{
 					string DllName = Path.GetFileName(SrcDll);
 					RuntimeDependencies.Add("$(BinaryOutputDir)/" + DllName, SrcDll);
+
+					// Delay-loaded: LlamaCore.cpp loads them at startup. A plugin built on its own (Fab, "Package...")
+					// doesn't get the copies above, so Windows wouldn't find them when loading the module.
+					PublicDelayLoadDLLs.Add(DllName);
 				}
 			}
 
@@ -340,7 +345,7 @@ public class LlamaCore : ModuleRules
 			string[] StaticLibs = new string[]
 			{
 				"libllama-unreal-common.a", "libllama-common.a", "libllama-common-base.a", "libcpp-httplib.a",
-				"libmtmd.a", "libvendor-hash.a", "libllama.a", "libggml.a", "libggml-cpu.a", "libggml-vulkan.a", "libggml-base.a",
+				"libmtmd.a", "libvendor-hash.a", "libvendor-wuffs.a", "libllama.a", "libggml.a", "libggml-cpu.a", "libggml-vulkan.a", "libshaderc_combined.a", "libggml-base.a",
 			};
 			bool bFoundAny = false;
 			foreach (string Abi in new string[] { "arm64-v8a", "x86_64" })

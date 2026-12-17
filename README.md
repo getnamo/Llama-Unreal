@@ -374,6 +374,7 @@ Errors are delivered through the `OnError(FString Message, int32 Code)` delegate
 |---|---|
 | 10 | `llama_model_load_from_file` failed - bad path, corrupted GGUF, or insufficient VRAM. Triggered from `LoadModel`. |
 | 11 | `llama_init_from_model` failed - context creation rejected. Usually `MaxContextLength` or `MaxBatchLength` set higher than the device can allocate. |
+| 14 | llama.cpp's DLLs couldn't be loaded when the plugin started (Windows). The startup log names the file. |
 
 **20-29: Prompt insertion / decoding (local backend)**
 
@@ -498,7 +499,7 @@ to workaround CURL and generate .pdbs for debugging
 6. Build plugin
 
 ### Current Version
-Current Plugin [Llama.cpp](https://github.com/ggml-org/llama.cpp) was built from git hash/tag: [5e2a182d8](https://github.com/ggml-org/llama.cpp/commit/5e2a182d83913362371493031fe8f3a0c3aa1d82) (1.1.1-dev, b13250-4-g5e2a182d8, 2026-12-13)
+Current Plugin [Llama.cpp](https://github.com/ggml-org/llama.cpp) was built from git hash/tag: [v1.2.0](https://github.com/ggml-org/llama.cpp/releases/tag/v1.2.0) (b13368, 2026-12-16)
 
 NB: use `-DGGML_NATIVE=OFF` to ensure wider portability.
 
@@ -530,6 +531,8 @@ cmake --build . --config Release -j --verbose
 ```
 
 Since llama.cpp v1.0.0 the Vulkan backend also needs SPIRV-Headers. The Vulkan SDK ships its CMake config in `Lib/cmake`, which CMake doesn't search on its own; if configure fails with `Could not find a package configuration file provided by "SPIRV-Headers"`, add `-DSPIRV-Headers_DIR=%VULKAN_SDK%/Lib/cmake`. If that package resolves its include path incorrectly (for example, to `C:/VulkanSDK/include`), also pass `-DGGML_VULKAN_SPIRV_INCLUDE_DIR=%VULKAN_SDK%/Include`.
+
+Since llama.cpp v1.2.0 the Vulkan backend compiles its shaders at runtime, when a model first uses them, with [Shaderc](https://github.com/google/shaderc) built into `ggml-vulkan`. Its build downloads and compiles Shaderc, so it needs Python 3 and an internet connection. On Android, Shaderc is one more static library (`libshaderc_combined.a`).
 
 #### CUDA
 
@@ -654,7 +657,7 @@ cmake --build . --config Release -j --verbose
 
 Supported: UE 5.8, `arm64-v8a` (devices) and `x86_64` (emulator), API 26+, Vulkan and CPU backends.
 
-llama.cpp is linked statically on Android: `ThirdParty/LlamaCpp/Lib/Android/<abi>/` holds static libraries (llama.cpp, llama-common and llama-unreal-common), built with NDK r27c against the NDK's static libc++ like UE itself. They link into the game's single `.so`, so there is nothing extra to package (apart from the optional Turnip driver below). To rebuild them (needs `NDKROOT`, `VULKAN_SDK`, Visual Studio 2022 and Ninja):
+llama.cpp is linked statically on Android: `ThirdParty/LlamaCpp/Lib/Android/<abi>/` holds static libraries (llama.cpp, llama-common, llama-unreal-common and Shaderc), built with NDK r27c against the NDK's static libc++ like UE itself. They link into the game's single `.so`, so there is nothing extra to package (apart from the optional Turnip driver below). To rebuild them (needs `NDKROOT`, `VULKAN_SDK`, Visual Studio 2022 and Ninja):
 
 ```cmd
 cd <plugin>\Scripts

@@ -7,6 +7,8 @@
 #include "LlamaDataTypes.h"
 #include "Remote/LlamaRemoteTypes.h"
 
+class FJsonObject;
+
 /**
  * Request payload for FLlamaRemoteClient::StreamChat.
  * All state the client needs to assemble a /v1/chat/completions body.

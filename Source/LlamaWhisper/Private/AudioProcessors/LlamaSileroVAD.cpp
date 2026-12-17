@@ -1,6 +1,7 @@
 // Copyright 2025-current Getnamo.
 
 #include "AudioProcessors/LlamaSileroVAD.h"
+#include "LlamaCore.h"
 #include "LlamaUtility.h"
 #include "whisper.h"
 
@@ -23,6 +24,12 @@ FLlamaSileroVAD::~FLlamaSileroVAD()
 bool FLlamaSileroVAD::LoadModel(const FString& ModelPath)
 {
     UnloadModel();
+
+    if (!FLlamaCoreModule::AreLibrariesLoaded())
+    {
+        UE_LOG(LlamaLog, Error, TEXT("FLlamaSileroVAD: llama.cpp's libraries couldn't be loaded."));
+        return false;
+    }
 
     const FString FullPath = FLlamaPaths::ParsePathIntoFullPath(ModelPath);
     whisper_vad_context_params Params = whisper_vad_default_context_params();
