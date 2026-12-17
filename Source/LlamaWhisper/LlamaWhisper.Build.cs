@@ -42,6 +42,10 @@ public class LlamaWhisper : ModuleRules
 		// whisper.cpp uses try/catch internally; enable C++ exception handling (/EHsc) for this module.
 		bEnableExceptions = true;
 
+		// whisper.cpp masks tokens with -INFINITY, which /fp:fast doesn't support (MSVC stops with C4756).
+		// Game targets default to /fp:fast on Windows, editor targets don't.
+		FPSemantics = FPSemanticsMode.Precise;
+
 		// Inline whisper.cpp source has many shadow-variable warnings under Linux clang 20
 		// (UE's default -Wshadow + -Werror is stricter than MSVC's posture). Demote to off
 		// so the inline compile doesn't fail. Has no effect on the Unreal-side code in this
